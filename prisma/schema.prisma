@@ -1,0 +1,401 @@
+// ===========================================
+// Sireesha Nursing Home — Database Schema
+// ===========================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== ENUMS =====================
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  RECEPTION
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum NotificationType {
+  APPOINTMENT_CREATED
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  APPOINTMENT_REMINDER
+  APPOINTMENT_COMPLETED
+  MESSAGE_RECEIVED
+  GENERAL
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+// ===================== USERS & AUTH =====================
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  phone         String    @unique
+  passwordHash  String    @map("password_hash")
+  firstName     String    @map("first_name")
+  lastName      String    @map("last_name")
+  role          UserRole  @default(PATIENT)
+  avatarUrl     String?   @map("avatar_url")
+  isActive      Boolean   @default(true) @map("is_active")
+  emailVerified Boolean   @default(false) @map("email_verified")
+  phoneVerified Boolean   @default(false) @map("phone_verified")
+  lastLoginAt   DateTime? @map("last_login_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  // Relations
+  patient       Patient?
+  doctor        Doctor?
+  staff         Staff?
+  refreshTokens RefreshToken[]
+  sentMessages  Message[]       @relation("SentMessages")
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ===================== PATIENTS =====================
+
+model Patient {
+  id          String    @id @default(uuid())
+  userId      String    @unique @map("user_id")
+  dateOfBirth DateTime? @map("date_of_birth")
+  gender      Gender?
+  bloodGroup  String?   @map("blood_group")
+  address     String?
+  city        String?
+  state       String?
+  pincode     String?
+  emergencyContactName  String? @map("emergency_contact_name")
+  emergencyContactPhone String? @map("emergency_contact_phone")
+  medicalNotes String?  @map("medical_notes")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("patients")
+}
+
+// ===================== DOCTORS =====================
+
+model Doctor {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  slug            String   @unique
+  qualification   String
+  specialization  String
+  experience      String   // e.g. "20+ years"
+  bio             String?  @db.Text
+  languages       String[] @default(["English", "Hindi", "Telugu"])
+  consultationFee Int?     @map("consultation_fee")
+  photoUrl        String?  @map("photo_url")
+  isAvailable     Boolean  @default(true) @map("is_available")
+  displayOrder    Int      @default(0) @map("display_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules     DoctorSchedule[]
+  overrides     ScheduleOverride[]
+  appointments  Appointment[]
+  services      DoctorService[]
+
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id        String    @id @default(uuid())
+  doctorId  String    @map("doctor_id")
+  dayOfWeek DayOfWeek @map("day_of_week")
+  startTime String    @map("start_time") // "09:00"
+  endTime   String    @map("end_time")   // "17:00"
+  slotDuration Int    @default(30) @map("slot_duration") // minutes
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek])
+  @@map("doctor_schedules")
+}
+
+model ScheduleOverride {
+  id        String   @id @default(uuid())
+  doctorId  String   @map("doctor_id")
+  date      DateTime @db.Date
+  startTime String?  @map("start_time") // null = blocked entire day
+  endTime   String?  @map("end_time")
+  isBlocked Boolean  @default(false) @map("is_blocked") // true = day off
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, date])
+  @@map("schedule_overrides")
+}
+
+// ===================== APPOINTMENTS =====================
+
+model Appointment {
+  id          String            @id @default(uuid())
+  patientId   String            @map("patient_id")
+  doctorId    String            @map("doctor_id")
+  date        DateTime          @db.Date
+  startTime   String            @map("start_time") // "10:00"
+  endTime     String            @map("end_time")   // "10:30"
+  status      AppointmentStatus @default(PENDING)
+  type        String            @default("consultation") // consultation, follow-up, walk-in
+  notes       String?           @db.Text
+  cancelReason String?          @map("cancel_reason")
+  checkedInAt  DateTime?        @map("checked_in_at")
+  completedAt  DateTime?        @map("completed_at")
+  createdBy   String?           @map("created_by") // user ID of creator (for reception-created)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, date, startTime])
+  @@index([patientId])
+  @@index([doctorId, date])
+  @@index([status])
+  @@map("appointments")
+}
+
+// ===================== MESSAGING =====================
+
+model Conversation {
+  id           String    @id @default(uuid())
+  participantIds String[] @map("participant_ids")
+  title        String?
+  lastMessageAt DateTime? @map("last_message_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String   @map("conversation_id")
+  senderId       String   @map("sender_id")
+  content        String   @db.Text
+  isRead         Boolean  @default(false) @map("is_read")
+  readAt         DateTime? @map("read_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ===================== NOTIFICATIONS =====================
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  channel   NotificationChannel @default(IN_APP)
+  isRead    Boolean          @default(false) @map("is_read")
+  metadata  Json?            // flexible data (appointment ID, doctor name, etc.)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ===================== SERVICES =====================
+
+model Service {
+  id          String  @id @default(uuid())
+  slug        String  @unique
+  name        String
+  shortDesc   String  @map("short_desc")
+  description String  @db.Text
+  iconName    String  @map("icon_name") // Lucide icon name
+  imageUrl    String? @map("image_url")
+  isActive    Boolean @default(true) @map("is_active")
+  displayOrder Int    @default(0) @map("display_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  doctors DoctorService[]
+  faqs    ServiceFaq[]
+
+  @@map("services")
+}
+
+model DoctorService {
+  id        String @id @default(uuid())
+  doctorId  String @map("doctor_id")
+  serviceId String @map("service_id")
+
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, serviceId])
+  @@map("doctor_services")
+}
+
+model ServiceFaq {
+  id        String @id @default(uuid())
+  serviceId String @map("service_id")
+  question  String
+  answer    String @db.Text
+  order     Int    @default(0)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_faqs")
+}
+
+// ===================== BLOG =====================
+
+model BlogPost {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String    @db.Text
+  coverImage  String?   @map("cover_image")
+  authorName  String    @map("author_name")
+  authorRole  String?   @map("author_role")
+  category    String
+  tags        String[]
+  isPublished Boolean   @default(true) @map("is_published")
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+}
+
+// ===================== CONTACT & FAQ =====================
+
+model ContactSubmission {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String   @db.Text
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contact_submissions")
+}
+
+model Faq {
+  id       String @id @default(uuid())
+  category String
+  question String
+  answer   String @db.Text
+  order    Int    @default(0)
+  isActive Boolean @default(true) @map("is_active")
+
+  @@map("faqs")
+}
+
+// ===================== STAFF =====================
+
+model Staff {
+  id         String   @id @default(uuid())
+  userId     String   @unique @map("user_id")
+  department String?
+  position   String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("staff")
+}
+
+// ===================== AUDIT LOG =====================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String   // e.g. "appointment.created", "user.login"
+  entityType String?  @map("entity_type") // e.g. "appointment", "user"
+  entityId   String?  @map("entity_id")
+  metadata   Json?    // additional context
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
