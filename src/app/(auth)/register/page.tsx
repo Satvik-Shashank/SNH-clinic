@@ -164,7 +164,7 @@ export default function RegisterPage() {
                 <Label htmlFor="gender" className="text-slate-700 font-medium">Gender</Label>
                 <Select
                   value={formData.gender}
-                  onValueChange={(val) => setFormData({ ...formData, gender: val })}
+                  onValueChange={(val) => setFormData({ ...formData, gender: val || 'MALE' })}
                 >
                   <SelectTrigger className="rounded-lg border-slate-200 focus:border-teal-500">
                     <SelectValue placeholder="Select Gender" />

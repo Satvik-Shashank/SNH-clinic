@@ -104,6 +104,8 @@ export const CLINIC_INFO = {
     '2-108/P-271, PJR Enclave Road, PJR Colony, ICRISAT Colony, Chanda Nagar, Hyderabad, Telangana 500050',
   mapUrl:
     'https://www.google.com/maps/search/Sireesha+Nursing+Home+Chanda+Nagar+Hyderabad',
+  googleMapsEmbed:
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3805.2974246835263!2d78.3377773!3d17.493202!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb933ccaaa5555%3A0xe54ef92bb66a8775!2sSireesha+Nursing+Home!5e0!3m2!1sen!2sin!4v1713000000000!5m2!1sen!2sin',
   emergencyAvailable: true,
   foundedYear: 2002,
   yearsOfExperience: '20+',

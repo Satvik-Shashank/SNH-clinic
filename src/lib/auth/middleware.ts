@@ -40,13 +40,13 @@ export function withAuth(
   handler: (
     request: NextRequest,
     user: TokenPayload,
-    context?: { params: Promise<Record<string, string>> }
+    context?: any
   ) => Promise<NextResponse>,
   allowedRoles?: string[]
 ) {
   return async (
     request: NextRequest,
-    context?: { params: Promise<Record<string, string>> }
+    context?: any
   ): Promise<NextResponse> => {
     const user = await getAuthUser(request);
 

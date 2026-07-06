@@ -113,7 +113,7 @@ export default function FaqPage() {
               <Calendar className="size-5 text-teal-600" />
               <h2 className="text-xl font-bold text-slate-900">Appointments & Booking</h2>
             </div>
-            <Accordion type="single" collapsible className="space-y-4 w-full">
+            <Accordion className="space-y-4 w-full">
               {faqs.appointments.map((faq, i) => (
                 <AccordionItem
                   key={i}
@@ -137,7 +137,7 @@ export default function FaqPage() {
               <Stethoscope className="size-5 text-teal-600" />
               <h2 className="text-xl font-bold text-slate-900">Services & Treatments</h2>
             </div>
-            <Accordion type="single" collapsible className="space-y-4 w-full">
+            <Accordion className="space-y-4 w-full">
               {faqs.services.map((faq, i) => (
                 <AccordionItem
                   key={i}
@@ -161,7 +161,7 @@ export default function FaqPage() {
               <ShieldCheck className="size-5 text-teal-600" />
               <h2 className="text-xl font-bold text-slate-900">General Questions</h2>
             </div>
-            <Accordion type="single" collapsible className="space-y-4 w-full">
+            <Accordion className="space-y-4 w-full">
               {faqs.general.map((faq, i) => (
                 <AccordionItem
                   key={i}
