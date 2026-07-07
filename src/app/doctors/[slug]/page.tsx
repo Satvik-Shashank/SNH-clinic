@@ -91,7 +91,7 @@ export default async function DoctorProfilePage({ params }: DoctorProfilePagePro
                   alt={`${doctor.fullName} — ${doctor.specialization} at ${CLINIC_INFO.name}`}
                   width={400}
                   height={500}
-                  className="h-auto w-full object-cover"
+                  className="h-auto w-full object-cover object-top"
                   priority
                 />
               </div>

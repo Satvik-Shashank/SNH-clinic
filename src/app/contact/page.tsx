@@ -133,7 +133,7 @@ export default function ContactPage() {
                           <Input
                             id="name"
                             required
-                            placeholder="John Doe"
+                            placeholder="Enter your name"
                             className="rounded-lg border-slate-200 focus:border-teal-500 focus:ring-teal-500"
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -145,7 +145,7 @@ export default function ContactPage() {
                             id="email"
                             type="email"
                             required
-                            placeholder="john@example.com"
+                            placeholder="Enter your email address"
                             className="rounded-lg border-slate-200 focus:border-teal-500"
                             value={formData.email}
                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -158,7 +158,7 @@ export default function ContactPage() {
                           <Label htmlFor="phone" className="text-slate-700 font-medium">Phone Number</Label>
                           <Input
                             id="phone"
-                            placeholder="+91 99999 99999"
+                            placeholder="Enter your phone number"
                             className="rounded-lg border-slate-200 focus:border-teal-500"
                             value={formData.phone}
                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -168,7 +168,7 @@ export default function ContactPage() {
                           <Label htmlFor="subject" className="text-slate-700 font-medium">Subject</Label>
                           <Input
                             id="subject"
-                            placeholder="General Enquiry"
+                            placeholder="Enter the subject"
                             className="rounded-lg border-slate-200 focus:border-teal-500"
                             value={formData.subject}
                             onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
